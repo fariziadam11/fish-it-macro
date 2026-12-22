@@ -8,7 +8,7 @@ CoordMode "ToolTip", "Screen"
 SetMouseDelay -1
 SetKeyDelay -1, -1
 SetWinDelay -1
-APP_VERSION := "8.2.0"
+APP_VERSION := "8.3.0"
 UPDATE_REPO := "fariziadam11/fish-it-macro"
 cfg := {releaseDelay:70, chargeTimeout:2500, chargeRetryMs:500, chargeMaxRetries:4, chargeMinMs:200,
 biteTimeout:30000, biteMinWait:10000, reelTimeout:30000,
@@ -43,7 +43,9 @@ opts := {vary:false, missRate:5, overrideDelay:false, releaseDelay:70, clickMs:1
 castPlan := [], plannedEarly := false, plannedSlot := false
 castCount := 0, earlyAttempts := 0, selectedCount := 0
 startQueued := false, queueSingle := false, queueCal := false
-panel := 0, ui := {}, panelVisible := false
+skin := {bg:"0B1C2C", surface:"14304A", hover:"1D4263", line:"5B86A6", text:"E8F1F7", muted:"9DB4C6", dim:"8AA0B2",
+on:"278592", accent:"FF8A3D", accentHot:"FFA15F", accentDown:"E0702A"}
+panel := 0, ui := {page:1}, panelVisible := false
 lastNotice := "Ready. Focus Roblox and press F8."
 logQueue := [], logRevision := 0, shownLogRevision := -1
 lastPanelCheck := 0
@@ -1170,100 +1172,215 @@ return true
 return false
 }
 BuildPanel() {
-global panel, ui, panelVisible
-panel := Gui("+AlwaysOnTop +MinSize448x640", "Fish It Pixel V" APP_VERSION " - Dashboard")
-panel.BackColor := "F6F8FB"
-panel.MarginX := 14, panel.MarginY := 12
-panel.SetFont("s17 bold c172D44", "Segoe UI")
-panel.AddText("x16 y10 w300 h30", "Fish It Macro")
-panel.SetFont("s10 bold c66788A", "Segoe UI")
-panel.AddText("x336 y17 w96 h22 Right", "V" APP_VERSION "  PIXEL")
-panel.SetFont("s10 norm c495D70", "Segoe UI")
-ui.state := panel.AddText("x16 y43 w416 h20", "STANDBY  |  Waiting for Roblox")
-ui.res := panel.AddText("x16 y64 w416 h19", "Resolution: not detected")
-panel.AddText("x16 y86 w416 h1 0x10")
-panel.SetFont("s10 bold c172D44", "Segoe UI")
-panel.AddText("x16 y94 w416 h20", "Control Panel")
-panel.SetFont("s10 norm c202F3D", "Segoe UI")
-ui.start := panel.AddButton("x16 y117 w204 h34", "Start Macro  (F8)")
-ui.start.OnEvent("Click", (*) => QueueStart(false,false))
-ui.stop := panel.AddButton("x228 y117 w204 h34", "Stop  (F9)")
-ui.stop.OnEvent("Click", (*) => Stop("Stopped from GUI"))
-ui.cal := panel.AddButton("x16 y157 w204 h28", "Auto Calibration  (F5)")
-ui.cal.OnEvent("Click", (*) => QueueStart(true,true))
-ui.test := panel.AddButton("x228 y157 w204 h28", "Test Cycle  (F7)")
-ui.test.OnEvent("Click", (*) => QueueStart(true,false))
-ui.keep := panel.AddCheckbox("x16 y191 w416 h22", "Keep dashboard visible while fishing")
-panel.SetFont("s9 norm c5C6C7B", "Segoe UI")
-ui.placement := panel.AddText("x16 y216 w416 h30", "Dashboard auto-docks outside the probes or on a second monitor.")
-panel.AddText("x16 y249 w416 h1 0x10")
-panel.SetFont("s10 bold c172D44", "Segoe UI")
-panel.AddText("x16 y257 w416 h20", "Trade Requests")
-panel.SetFont("s10 norm c202F3D", "Segoe UI")
-ui.tradeOn := panel.AddCheckbox("x16 y281 w416 h22", "Auto-decline trade requests  (Ctrl+F8)")
-ui.tradeOn.OnEvent("Click", (*) => SetTrade(ui.tradeOn.Value))
-ui.tradeLearn := panel.AddButton("x16 y307 w204 h28", "Learn Decline  (Ctrl+F9)")
-ui.tradeLearn.OnEvent("Click", (*) => QueueLearn("Decline"))
-ui.tradeLearnAcc := panel.AddButton("x228 y307 w204 h28", "Learn Accept  (optional)")
-ui.tradeLearnAcc.OnEvent("Click", (*) => QueueLearn("Accept"))
-panel.SetFont("s9 norm c5C6C7B", "Segoe UI")
-panel.AddText("x16 y339 w416 h1 0x10")
-panel.SetFont("s10 bold c172D44", "Segoe UI")
-panel.AddText("x16 y347 w416 h20", "Perfect Rate Control")
-panel.SetFont("s10 norm c202F3D", "Segoe UI")
-ui.vary := panel.AddCheckbox("x16 y371 w302 h22", "Enable controlled cast variation")
-ui.rate := panel.AddEdit("x354 y369 w60 Number Limit3")
-panel.AddUpDown("Range0-100",5)
-panel.SetFont("s9 norm c5C6C7B", "Segoe UI")
-ui.rateLabel := panel.AddText("x16 y398 w416 h19", "Disabled: normal casting only")
-ui.vary.OnEvent("Click", (*) => UpdateRateLabel())
-ui.rate.OnEvent("Change", (*) => UpdateRateLabel())
-panel.AddText("x16 y422 w416 h1 0x10")
-panel.SetFont("s10 bold c172D44", "Segoe UI")
-panel.AddText("x16 y430 w416 h20", "Fishing Settings")
-panel.SetFont("s9 norm c202F3D", "Segoe UI")
-ui.override := panel.AddCheckbox("x16 y453 w416 h20", "Override release delay (otherwise use calibrated profile)")
-panel.AddText("x16 y479 w136 h20", "Release delay (ms)")
-ui.delay := panel.AddEdit("x154 y476 w62 h23 Number Limit3")
-panel.AddText("x228 y479 w125 h20", "Click interval (ms)")
-ui.click := panel.AddEdit("x365 y476 w67 h23 Number Limit4")
-panel.AddText("x16 y506 w136 h20", "Watchdog (sec)")
-ui.watch := panel.AddEdit("x154 y503 w62 h23 Number Limit3")
-panel.AddText("x228 y506 w128 h20", "Recast delay (ms)")
-ui.recast := panel.AddEdit("x365 y503 w67 h23 Number Limit4")
-panel.SetFont("s10 norm c202F3D", "Segoe UI")
-ui.save := panel.AddButton("x16 y534 w145 h29", "Apply & Save")
-ui.save.OnEvent("Click", (*) => SavePanelSettings(true))
-ui.openLog := panel.AddButton("x168 y534 w130 h29", "Full Log (F10)")
-ui.openLog.OnEvent("Click", (*) => OpenLog())
-ui.quit := panel.AddButton("x305 y534 w127 h29", "Exit Macro")
-ui.quit.OnEvent("Click", (*) => ExitApp())
-panel.AddText("x16 y572 w416 h1 0x10")
-panel.SetFont("s10 bold c172D44", "Segoe UI")
-panel.AddText("x16 y580 w416 h20", "Session Statistics")
-panel.SetFont("s9 norm c5C6C7B", "Segoe UI")
-panel.AddText("x16 y604 w124 h17 Center", "Casts released")
-panel.AddText("x162 y604 w124 h17 Center", "Cycles completed")
-panel.AddText("x308 y604 w124 h17 Center", "Recoveries")
-panel.SetFont("s18 bold c18334B", "Segoe UI")
-ui.casts := panel.AddText("x16 y622 w124 h32 Center", "0")
-ui.cycles := panel.AddText("x162 y622 w124 h32 Center", "0")
-ui.recoveries := panel.AddText("x308 y622 w124 h32 Center", "0")
-panel.SetFont("s9 norm c5C6C7B", "Segoe UI")
-ui.stats := panel.AddText("x16 y656 w416 h19", "Early selected: 0 | Early attempts: 0")
-panel.AddText("x16 y681 w416 h1 0x10")
-panel.SetFont("s10 bold c172D44", "Segoe UI")
-panel.AddText("x16 y689 w285 h20", "Activity Log")
-panel.SetFont("s9 norm c5C6C7B", "Segoe UI")
-panel.AddText("x302 y691 w130 h20 Right", "Newest first (180)")
-panel.SetFont("s9 norm c15334D", "Consolas")
-ui.log := panel.AddEdit("x16 y713 w416 h132 ReadOnly -Wrap +VScroll +HScroll", "")
-panel.SetFont("s9 norm c495D70", "Segoe UI")
-ui.help := panel.AddText("x16 y852 w416 h34", "F1: dashboard | F9: emergency stop | Ctrl+F8: auto-decline trade | Ctrl+F9: learn Decline | Ctrl+Shift+F9: learn Accept. GUI buttons give 4 seconds to focus Roblox.")
-panel.OnEvent("Close", (*) => HidePanel())
-panel.OnEvent("Escape", (*) => HidePanel())
+global panel, ui, skin
+gdip := Buffer(24,0)
+NumPut("UInt",1,gdip)
+DllCall("LoadLibrary","Str","gdiplus")
+DllCall("gdiplus\GdiplusStartup","Ptr*",0,"Ptr",gdip,"Ptr",0)
+; Undocumented uxtheme ordinal 135 is the only way to get dark scrollbars; without it they stay light.
+try DllCall(DllCall("GetProcAddress","Ptr",DllCall("GetModuleHandle","Str","uxtheme","Ptr"),"Ptr",135,"Ptr"),"Int",2)
+panel := Gui("+AlwaysOnTop", "Fish It Pixel V" APP_VERSION)
+panel.BackColor := skin.bg
+try DllCall("dwmapi\DwmSetWindowAttribute","Ptr",panel.Hwnd,"UInt",20,"Int*",1,"UInt",4)
+ui.pages := [[],[],[]], ui.drawn := Map()
+; AHK drops OnNotify while a thread is uninterruptible, which leaves buttons grey; a fast callback always runs.
+DllCall("comctl32\SetWindowSubclass","Ptr",panel.Hwnd,"Ptr",CallbackCreate(PanelProc,"F",6),"Ptr",1,"Ptr",0)
+panel.SetFont("s18 c" skin.text, "Bahnschrift")
+ui.state := AddTo(0,"Text","x16 y12 w288 h32","Standby")
+panel.SetFont("s9 c" skin.muted, "Segoe UI")
+ui.help := AddTo(0,"Text","x16 y46 w288 h34","")
+ui.track := AddTo(0,"Button","x16 y84 w288 h46 Disabled","","track")
+ui.track.stop := 0
+panel.SetFont("s10")
+ui.tabs := []
+for i, name in ["Fishing","Settings","Log"] {
+tab := AddTo(0,"Button","x" 16+96*(i-1) " y138 w96 h32",name,"tab")
+tab.OnEvent("Click",ShowPage.Bind(i))
+ui.tabs.Push(tab)
+}
+
+panel.SetFont("s12 bold")
+ui.start := AddTo(1,"Button","x16 y186 w288 h48","Start fishing  (F8)","primary")
+ui.start.OnEvent("Click",(*) => running || startQueued ? Stop("Stopped from GUI") : QueueStart(false,false))
+panel.SetFont("s9 norm")
+ui.cal := AddTo(1,"Button","x16 y242 w140 h32","Calibrate  (F5)","plain")
+ui.cal.OnEvent("Click",(*) => QueueStart(true,true))
+ui.test := AddTo(1,"Button","x164 y242 w140 h32","Test cycle  (F7)","plain")
+ui.test.OnEvent("Click",(*) => QueueStart(true,false))
+AddTo(1,"Text","x16 y298 w120 h18","Cycles this session")
+panel.SetFont("s32 c" skin.text,"Bahnschrift")
+ui.cycles := AddTo(1,"Text","x14 y314 w130 h54","0")
+panel.SetFont("s9","Segoe UI")
+for i, row in [["casts","Casts"],["recoveries","Recoveries"],["trades","Trades declined"]] {
+y := 300+22*(i-1)
+AddTo(1,"Text","x156 y" y " w100 h18 c" skin.muted,row[2])
+ui.%row[1]% := AddTo(1,"Text","x256 y" y " w48 h18 Right","0")
+}
+ui.stats := AddTo(1,"Text","x16 y374 w288 h18 c" skin.muted,"")
+panel.SetFont("s10")
+ui.tradeOn := AddTo(1,"Checkbox","x16 y410 w288 h30","Decline trade requests  (Ctrl+F8)","toggle")
+ui.tradeOn.OnEvent("Click",(*) => SetTrade(ui.tradeOn.Value))
+panel.SetFont("s9")
+ui.tradeLearn := AddTo(1,"Button","x16 y448 w140 h32","Learn Decline button","plain")
+ui.tradeLearn.OnEvent("Click",(*) => QueueLearn("Decline"))
+ui.tradeLearnAcc := AddTo(1,"Button","x164 y448 w140 h32","Learn Accept button","plain")
+ui.tradeLearnAcc.OnEvent("Click",(*) => QueueLearn("Accept"))
+AddTo(1,"Text","x16 y486 w288 h32 c" skin.muted,"Learn Decline once from a real popup. Accept is optional and makes detection stricter.")
+
+panel.SetFont("s10")
+ui.override := AddTo(2,"Checkbox","x16 y180 w288 h30","Override calibrated release delay","toggle")
+ui.delay := AddField(2,214,"Release delay (ms)",3)
+ui.click := AddField(2,248,"Click interval (ms)",4)
+ui.watch := AddField(2,282,"Watchdog (sec)",3)
+ui.recast := AddField(2,316,"Recast delay (ms)",4)
+ui.vary := AddTo(2,"Checkbox","x16 y360 w288 h30","Vary cast power","toggle")
+ui.vary.OnEvent("Click",(*) => UpdateRateLabel())
+ui.rate := AddField(2,394,"Early casts per 100",3)
+ui.rate.OnEvent("Change",(*) => UpdateRateLabel())
+panel.SetFont("s9")
+ui.rateLabel := AddTo(2,"Text","x16 y424 w288 h18 c" skin.muted,"")
+panel.SetFont("s10")
+ui.keep := AddTo(2,"Checkbox","x16 y452 w288 h30","Keep dashboard visible while fishing","toggle")
+panel.SetFont("s9")
+ui.placement := AddTo(2,"Text","x16 y484 w288 h34 c" skin.muted,"")
+panel.SetFont("s10 bold")
+ui.save := AddTo(2,"Button","x16 y526 w180 h36","Save settings","primary")
+ui.save.OnEvent("Click",(*) => SavePanelSettings(true))
+panel.SetFont("s9 norm")
+ui.quit := AddTo(2,"Button","x204 y526 w100 h36","Quit macro","plain")
+ui.quit.OnEvent("Click",(*) => ExitApp())
+
+AddTo(3,"Text","x16 y184 w288 h18 c" skin.muted,"Newest first, last 180 entries")
+ui.log := AddTo(3,"Edit","x16 y206 w288 h308 ReadOnly +Wrap +VScroll -E0x200 Background" skin.surface " c" skin.text,"")
+DllCall("uxtheme\SetWindowTheme","Ptr",ui.log.Hwnd,"Str","DarkMode_Explorer","Ptr",0)
+ui.openLog := AddTo(3,"Button","x16 y526 w288 h36","Open full log  (F10)","plain")
+ui.openLog.OnEvent("Click",(*) => OpenLog())
+
+ui.res := AddTo(0,"Text","x16 y574 w288 h18 c" skin.muted,"")
+panel.OnEvent("Close",(*) => HidePanel())
+panel.OnEvent("Escape",(*) => HidePanel())
 SyncPanel()
+ShowPage(1)
 ShowPanel()
+}
+AddTo(page, type, options, text, kind := "") {
+global panel, ui
+c := panel.Add(type,options (kind="toggle" ? " cDefault" : ""),text)
+if kind {
+c.kind := kind
+ui.drawn[c.Hwnd] := c
+}
+if page
+ui.pages[page].Push(c)
+return c
+}
+AddField(page, y, label, limit) {
+global skin
+AddTo(page,"Text","x16 y" y+4 " w200 h20",label)
+AddTo(page,"Text","x233 y" y+1 " w70 h26 0x4000000 Background" skin.surface,"")
+frame := AddTo(page,"Text","x232 y" y " w72 h28 0x4000000 Background" skin.line,"")
+c := AddTo(page,"Edit","x238 y" y+5 " w60 h19 Number Right -E0x200 Limit" limit " Background" skin.surface " c" skin.text,"")
+c.OnEvent("Focus",(*) => frame.Opt("Background" skin.text))
+c.OnEvent("LoseFocus",(*) => frame.Opt("Background" skin.line))
+return c
+}
+ShowPage(page, *) {
+global ui
+ui.page := page
+for i, controls in ui.pages {
+for c in controls
+c.Visible := i=page
+}
+for tab in ui.tabs
+tab.Redraw()
+}
+Argb(rgb) => 0xFF000000 | Integer("0x" rgb)
+FillRound(g, x, y, w, h, r, fill, border := "") {
+path := 0, brush := 0, pen := 0, d := 2*r
+DllCall("gdiplus\GdipCreatePath","Int",0,"Ptr*",&path)
+for a in [[x,y,180],[x+w-d,y,270],[x+w-d,y+h-d,0],[x,y+h-d,90]]
+DllCall("gdiplus\GdipAddPathArc","Ptr",path,"Float",a[1],"Float",a[2],"Float",d,"Float",d,"Float",a[3],"Float",90)
+DllCall("gdiplus\GdipClosePathFigure","Ptr",path)
+DllCall("gdiplus\GdipCreateSolidFill","UInt",Argb(fill),"Ptr*",&brush)
+DllCall("gdiplus\GdipFillPath","Ptr",g,"Ptr",brush,"Ptr",path)
+DllCall("gdiplus\GdipDeleteBrush","Ptr",brush)
+if border {
+DllCall("gdiplus\GdipCreatePen1","UInt",Argb(border),"Float",1,"Int",2,"Ptr*",&pen)
+DllCall("gdiplus\GdipDrawPath","Ptr",g,"Ptr",pen,"Ptr",path)
+DllCall("gdiplus\GdipDeletePen","Ptr",pen)
+}
+DllCall("gdiplus\GdipDeletePath","Ptr",path)
+}
+DrawLabel(dc, text, x, y, w, h, color, flags) {
+rc := Buffer(16)
+NumPut("Int",Round(x),"Int",Round(y),"Int",Round(x+w),"Int",Round(y+h),rc)
+c := Integer("0x" color)
+DllCall("SetTextColor","Ptr",dc,"UInt",(c&255)<<16 | c&0xFF00 | c>>16)
+DllCall("DrawText","Ptr",dc,"Str",text,"Int",-1,"Ptr",rc,"UInt",flags|0x24)
+}
+PanelProc(hwnd, msg, wp, lp, id, data) {
+global ui
+if msg=0x4E && NumGet(lp,A_PtrSize*2,"Int")=-12 && ui.drawn.Has(from := NumGet(lp,"Ptr")) {
+try return DrawControl(ui.drawn[from],lp)
+}
+return DllCall("comctl32\DefSubclassProc","Ptr",hwnd,"UInt",msg,"Ptr",wp,"Ptr",lp,"Ptr")
+}
+; NM_CUSTOMDRAW keeps these real buttons and checkboxes, so keyboard and screen readers still work.
+DrawControl(c, lp) {
+global ui, skin
+wide := A_PtrSize=8
+if NumGet(lp,wide ? 24 : 12,"UInt")!=1
+return 0
+dc := NumGet(lp,wide ? 32 : 16,"Ptr"), at := wide ? 40 : 20, state := NumGet(lp,wide ? 64 : 40,"UInt")
+w := NumGet(lp,at+8,"Int"), h := NumGet(lp,at+12,"Int"), s := A_ScreenDPI/96, g := 0
+down := state&1, off := state&4, hot := state&0x40
+back := DllCall("CreateSolidBrush","UInt",Integer("0x" SubStr(skin.bg,5,2) SubStr(skin.bg,3,2) SubStr(skin.bg,1,2)),"Ptr")
+DllCall("FillRect","Ptr",dc,"Ptr",lp+at,"Ptr",back)
+DllCall("DeleteObject","Ptr",back)
+DllCall("gdiplus\GdipCreateFromHDC","Ptr",dc,"Ptr*",&g)
+DllCall("gdiplus\GdipSetSmoothingMode","Ptr",g,"Int",4)
+DllCall("SelectObject","Ptr",dc,"Ptr",SendMessage(0x31,0,0,c))
+DllCall("SetBkMode","Ptr",dc,"Int",1)
+ink := off ? skin.dim : skin.text
+switch c.kind {
+case "primary":
+FillRound(g,1,1,w-3,h-3,8*s,off ? skin.surface : down ? skin.accentDown : hot ? skin.accentHot : skin.accent)
+DrawLabel(dc,c.Text,0,0,w,h,off ? skin.dim : skin.bg,1)
+case "plain":
+FillRound(g,1,1,w-3,h-3,6*s,down ? skin.bg : hot && !off ? skin.hover : skin.surface,off ? skin.surface : skin.line)
+DrawLabel(dc,c.Text,0,0,w,h,ink,1)
+case "tab":
+current := ui.tabs[ui.page]=c
+FillRound(g,0,h-2*s,w,2*s,s/2,current ? skin.text : skin.surface)
+DrawLabel(dc,c.Text,0,0,w,h,current || hot ? skin.text : skin.muted,1)
+case "toggle":
+tw := 36*s, th := 20*s, tx := w-tw-2, ty := (h-th)/2, k := 12*s
+FillRound(g,tx,ty,tw,th,th/2-.5,c.Value && !off ? skin.on : skin.surface,c.Value && !off ? skin.on : skin.line)
+FillRound(g,c.Value ? tx+tw-k-4*s : tx+4*s,ty+4*s,k,k,k/2-.1,off ? skin.dim : skin.text)
+DrawLabel(dc,c.Text,0,0,tx,h,ink,0)
+case "track":
+col := w/4, wy := 14*s
+FillRound(g,0,wy,w,2*s,s/2,skin.line)
+for i, name in ["Cast","Wait","Reel","Land"]
+DrawLabel(dc,name,col*(i-1),26*s,col,20*s,i=c.stop ? skin.text : skin.muted,1)
+if c.stop {
+bx := col*(c.stop-.5), r := 8*s
+FillRound(g,bx-s,wy-14*s,2*s,8*s,s/2,skin.text)
+FillRound(g,bx-r,wy+s-r,2*r,2*r,r-.1,skin.text)
+DllCall("gdiplus\GdipSetClipRect","Ptr",g,"Float",0,"Float",0,"Float",w,"Float",wy+s,"Int",0)
+FillRound(g,bx-r,wy+s-r,2*r,2*r,r-.1,skin.accent)
+}
+}
+DllCall("gdiplus\GdipDeleteGraphics","Ptr",g)
+if (state&0x210)=0x210
+DllCall("DrawFocusRect","Ptr",dc,"Ptr",lp+at)
+return 4
+}
+PhaseInfo(name) {
+static info := Map("READY",["Finding AUTO button",0],"CHARGE",["Casting",1],"RELEASE",["Casting",1],
+"WAIT_BITE",["Waiting for a bite",2],"REEL",["Reeling",3],"WAIT_IDLE",["Landing the catch",4],
+"RECAST",["Recast delay",4],"RECOVER",["Recovering",0])
+return info.Get(name,[name,0])
 }
 SyncPanel() {
 global ui, opts
@@ -1285,7 +1402,7 @@ if !ui.HasOwnProp("rateLabel")
 return
 try {
 n := Max(0,Min(100,Integer(ui.rate.Value)))
-ui.rateLabel.Text := ui.vary.Value ? "Target: " (100-n) " normal / " n " early attempts per 100" : "Disabled: normal casting only"
+ui.rateLabel.Text := ui.vary.Value ? "Target: " (100-n) " normal / " n " early attempts per 100" : "Off: every cast is released normally"
 } catch {
 ui.rateLabel.Text := "Enter a whole number from 0 to 100."
 }
@@ -1299,7 +1416,8 @@ throw ValueError(label ": allowed range " lo "-" hi ".")
 return n
 }
 SavePanelSettings(showMessage := false) {
-global ui, opts, running
+global ui, opts, running, panel
+panel.Opt("+OwnDialogs")
 if running {
 MsgBox "Stop with F9 before editing settings."
 return false
@@ -1327,11 +1445,14 @@ return false
 }
 }
 SetPanelRunning(active) {
-global ui
+global ui, skin
 if !ui.HasOwnProp("start")
 return
-for key in ["start","cal","test","keep","vary","rate","override","delay","click","watch","recast","save","openLog","quit"] {
+for key in ["cal","test","keep","vary","rate","override","delay","click","watch","recast","save","openLog","quit"] {
 control := ui.%key%
+if control.Type="Edit"
+control.Opt((active ? "+ReadOnly c" skin.dim : "-ReadOnly c" skin.text))
+else
 control.Enabled := !active
 }
 }
@@ -1344,21 +1465,25 @@ try RefreshPanel()
 }
 RefreshPanel() {
 global trade, ui, phase, cycleCount, recoveryCount, castCount, earlyAttempts, selectedCount, cw, ch, dpi
-global panelVisible, running, logQueue, logRevision, shownLogRevision, lastNotice, panelMode, startQueued
+global panelVisible, running, logQueue, logRevision, shownLogRevision, lastNotice, panelMode, startQueued, opts
 if !panelVisible || !ui.HasOwnProp("state")
 return
-stateText := running ? "RUNNING  |  " phase : (startQueued ? "STARTING  |  Focus Roblox" : "STANDBY")
-if ui.state.Text!=stateText {
-ui.state.Text := stateText
-ui.state.SetFont(running ? "c087F5B bold" : "c495D70 norm")
+step := running ? PhaseInfo(phase) : [startQueued ? "Focus Roblox now" : "Standby",0]
+SetText(ui.state,step[1])
+if ui.track.stop!=step[2] {
+ui.track.stop := step[2]
+ui.track.Redraw()
 }
-SetText(ui.res,cw ? "Resolution: " cw " x " ch "   |   DPI " dpi "   |   Pixel detection" : "Resolution: not detected   |   Pixel detection")
-SetText(ui.placement,running ? panelMode "  |  Roblox must remain focused." : "Panel auto-docks outside Roblox or within its far-left safe strip.")
+ui.start.kind := running || startQueued ? "plain" : "primary"
+SetText(ui.start,running ? "Stop fishing  (F9)" : startQueued ? "Cancel start  (F9)" : "Start fishing  (F8)")
+SetText(ui.help,lastNotice)
+SetText(ui.res,cw ? "Roblox " cw " x " ch ", " dpi " DPI" : "Roblox window not detected yet")
+SetText(ui.placement,running ? panelMode ". Roblox must stay focused." : "Docks outside Roblox, or over its far-left edge if there is no other space.")
 SetText(ui.casts,String(castCount))
 SetText(ui.cycles,String(cycleCount))
 SetText(ui.recoveries,String(recoveryCount))
-SetText(ui.stats,"Early selected: " selectedCount "  |  Early attempts: " earlyAttempts "  |  Trades declined: " trade.declined)
-SetText(ui.help,lastNotice)
+SetText(ui.trades,String(trade.declined))
+SetText(ui.stats,opts.vary ? "Early casts: " earlyAttempts " of " selectedCount " planned" : "")
 if shownLogRevision!=logRevision {
 revision := logRevision
 text := "", snapshot := logQueue.Clone()
@@ -1507,7 +1632,7 @@ Stop("Stopped to show hidden dashboard")
 }
 }
 CancelQueued()
-panel.Show("AutoSize")
+panel.Show("w320 h600")
 panelVisible := true
 RefreshPanel()
 }
